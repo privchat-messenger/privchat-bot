@@ -1,0 +1,46 @@
+# Unidad de systemd para privchat-bot (docs/diseno-bots.md §5).
+#
+#   sudo cp privchat-bot.service /etc/systemd/system/
+#   sudo useradd --system --home /var/lib/privchat-bot --shell /usr/sbin/nologin privchat-bot
+#   sudo install -d -o privchat-bot -g privchat-bot -m 0700 /var/lib/privchat-bot
+#   sudo -u privchat-bot privchat-bot --datos /var/lib/privchat-bot init --passphrase-generada
+#   # La passphrase que enseña init, a un fichero que solo root lea:
+#   sudo install -m 0600 /dev/stdin /etc/privchat-bot/passphrase <<< 'la-passphrase'
+#   sudo systemctl enable --now privchat-bot
+#
+# Con TPM 2.0 (lo mas parecido al Keystore que tiene un servidor):
+#   sudo systemd-creds encrypt --with-key=tpm2 --name=passphrase /etc/privchat-bot/passphrase /etc/privchat-bot/passphrase.cred
+#   y cambiar LoadCredential= por LoadCredentialEncrypted=passphrase:/etc/privchat-bot/passphrase.cred
+#   (y borrar el fichero en claro). El demonio no cambia: lee $CREDENTIALS_DIRECTORY/passphrase.
+
+[Unit]
+Description=PrivChat bot (nodo PrivChat sin pantalla)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=privchat-bot
+Group=privchat-bot
+# El paquete instalado (installDist / distZip) descomprimido en /opt/privchat-bot.
+ExecStart=/opt/privchat-bot/bin/privchat-bot --datos /var/lib/privchat-bot run
+Restart=always
+RestartSec=10
+# La passphrase: systemd la deja en $CREDENTIALS_DIRECTORY/passphrase, en un
+# tmpfs que solo ve este servicio. Nunca en Environment= (visible en /proc).
+LoadCredential=passphrase:/etc/privchat-bot/passphrase
+# Endurecimiento razonable: el bot solo necesita su directorio y la red.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/privchat-bot
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+# Sin esto la JVM no puede reservar la memoria de Argon2id (256 MiB) mas la suya.
+LimitNOFILE=65536
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target
