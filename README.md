@@ -15,7 +15,7 @@ peer-to-peer messaging over Tor, with no accounts.
 
 It is built on top of `privchat-core`.
 
-This snapshot corresponds to **Android 2.37.0 (build 112), desktop 1.29.0, iPhone 1.7.0 (57) and PrivChat Live 1.29.0**.
+This snapshot corresponds to **Android 2.37.1 (build 113), desktop 1.29.1, iPhone 1.7.1 (58) and PrivChat Live 1.29.1**.
 
 ## Build it
 
